@@ -7,7 +7,7 @@ This repository is public by design. Before publishing, everything was written o
 - personal and household details
 - configuration files of the real homelab (those live in a private GitLab repo)
 
-Scripts under `examples/` were derived from working production scripts and then rewritten with
+Scripts under `src/` were derived from working production scripts and then rewritten with
 placeholder hosts (`paperclip.lan`, `gpu-box.lan`) and environment variables. They are intended as
 reference implementations, so review and adapt them to your environment before running them.
 

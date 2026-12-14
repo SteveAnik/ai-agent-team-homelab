@@ -99,7 +99,7 @@ docs/
   case-studies.md          dashboard, voice assistant, disaster recovery
   lessons-learned.md       honest postmortems
   replicate-this.md        build your own, step by step
-examples/
+src/
   gates/                   forced-command ssh gate scripts (sanitized, working)
   paperclip/               ticket wrapper for the local coder + `paperclip-task` report tool
   knowledge-base/          Teable + Trilium helpers (read-only variant for workers)

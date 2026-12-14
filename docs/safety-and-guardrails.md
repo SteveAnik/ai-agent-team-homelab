@@ -24,7 +24,7 @@ command="/usr/local/sbin/gate-guest",no-port-forwarding,no-agent-forwarding,no-X
 ```
 
 Whatever he types, the server runs the gate script, which sees his request in `$SSH_ORIGINAL_COMMAND`
-and decides. Working copies are in [`examples/gates/`](../examples/gates/).
+and decides. Working copies are in [`src/gates/`](../src/gates/).
 
 What the gate does:
 

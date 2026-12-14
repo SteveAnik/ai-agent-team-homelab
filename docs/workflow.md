@@ -22,7 +22,7 @@ stateDiagram-v2
 ```
 
 A good ticket has five parts (full template in
-[`examples/templates/ticket-template.md`](../examples/templates/ticket-template.md)):
+[`src/templates/ticket-template.md`](../src/templates/ticket-template.md)):
 
 1. **Objective**: one sentence, what's true when done
 2. **Output format**: exact shape of the answer

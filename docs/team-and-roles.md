@@ -74,7 +74,7 @@ whose tickets.
   is visible and auditable as a ticket.
 - **Reporting.** Agents report via `paperclip-task done|comment <ticket> "text"`, which finds the agent's
   active run id, posts the comment and sets the status. Models don't reliably pass the run header
-  Paperclip requires; the wrapper does it for them. See `examples/paperclip/paperclip-task.py`.
+  Paperclip requires; the wrapper does it for them. See `src/paperclip/paperclip-task.py`.
 - **Gotchas found while connecting agents:**
   - The gateway adapter refuses plain `http://` to non-loopback hosts; a loopback `socat` forwarder per
     agent solved it.

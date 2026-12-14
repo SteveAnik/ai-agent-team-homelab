@@ -16,7 +16,7 @@ flowchart LR
     WS -. review .-> CEO[CEO agent] -->|merge request| GIT[(Git)]
 ```
 
-## The wrapper (`examples/paperclip/opencode-agent.py`)
+## The wrapper (`src/paperclip/opencode-agent.py`)
 
 A Paperclip `process` adapter: Paperclip runs this script when the coder has an open ticket.
 

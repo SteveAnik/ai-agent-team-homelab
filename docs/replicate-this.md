@@ -31,7 +31,7 @@ secrets. Name roles clearly (CEO, researcher, monitor, maintainer).
    Paperclip machine, one loopback port per agent.
 3. Set role, title, capabilities and reports-to for each agent.
 4. Mint a Paperclip API key per agent and give the agent `paperclip-task`
-   ([`examples/paperclip/paperclip-task.py`](../examples/paperclip/paperclip-task.py)) so it can close its own
+   ([`src/paperclip/paperclip-task.py`](../src/paperclip/paperclip-task.py)) so it can close its own
    tickets. Test with a ticket whose only job is to call it.
 
 ## 3. Build the shared brain
@@ -39,17 +39,17 @@ secrets. Name roles clearly (CEO, researcher, monitor, maintainer).
 1. Teable: tables **Assets**, **Incident Log**, **Context Map**.
 2. Trilium: notes **Index (start here)**, **About the owner**, **Runbooks**, **Services**, one
    **Lessons: <agent>** per agent.
-3. Install [`kb_teable.py`](../examples/knowledge-base/kb_teable.py) and
-   [`kb_trilium_rw.py`](../examples/knowledge-base/kb_trilium_rw.py) on the CEO; give workers the
-   **read-only** variant ([`kb_trilium_ro.py`](../examples/knowledge-base/kb_trilium_ro.py)).
-4. Write the router skill ([`skill-router-example.md`](../examples/templates/skill-router-example.md))
+3. Install [`kb_teable.py`](../src/knowledge-base/kb_teable.py) and
+   [`kb_trilium_rw.py`](../src/knowledge-base/kb_trilium_rw.py) on the CEO; give workers the
+   **read-only** variant ([`kb_trilium_ro.py`](../src/knowledge-base/kb_trilium_ro.py)).
+4. Write the router skill ([`skill-router-example.md`](../src/templates/skill-router-example.md))
    and keep it small. Put procedures in reference files.
 5. Keep agent memory minimal: pointers and must-always rules.
 
 ## 4. Draw the boundaries in credentials
 
 - Monitor: read-only tokens only.
-- Maintainer: forced-command ssh gate ([`examples/gates/`](../examples/gates/)); test every refusal from
+- Maintainer: forced-command ssh gate ([`src/gates/`](../src/gates/)); test every refusal from
   the maintainer's own machine.
 - Researcher: no credentials to systems.
 - Coder: sandbox directory, project-limited Git token, merges by the CEO only.
@@ -57,13 +57,13 @@ secrets. Name roles clearly (CEO, researcher, monitor, maintainer).
 
 ## 5. Make tickets small and checkable
 
-Use [`ticket-template.md`](../examples/templates/ticket-template.md). Every ticket ends with a
+Use [`ticket-template.md`](../src/templates/ticket-template.md). Every ticket ends with a
 `LESSON:` line. The CEO verifies and appends lessons to the worker's note.
 
 ## 6. Add the local coder (optional)
 
 1. llama.cpp server with an OpenAI-compatible API; OpenCode server in a container.
-2. Register the wrapper ([`opencode-agent.py`](../examples/paperclip/opencode-agent.py)) as a Paperclip
+2. Register the wrapper ([`opencode-agent.py`](../src/paperclip/opencode-agent.py)) as a Paperclip
    `process` adapter.
 3. Add a stop rule, a per-ticket timeout and session abort, and test with a `SIZE: small` ticket and a
    `TIMEOUT: 120` ticket on an oversized task.
