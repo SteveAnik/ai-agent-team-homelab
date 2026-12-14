@@ -1,0 +1,43 @@
+#!/bin/bash
+# Forced-command gate for the worker agent on a Proxmox node. LXC work is done by piping gate-core into the container.
+set -u
+NODE=$(hostname)
+case "$NODE" in
+  node-a) DENY="111" ;;        # e.g. the orchestrator container
+  node-b) DENY="110" ;;        # e.g. the agent's own container
+  *) DENY="" ;;
+esac
+CMD=${SSH_ORIGINAL_COMMAND:-}
+[[ "$CMD" =~ ^[A-Za-z0-9_./\ -]+$ ]] || { echo "DENIED: bad characters"; exit 2; }
+set -f
+set -- $CMD
+ACT=${1:-}; ID=${2:-}; ARG=${3:-}
+protected() { for d in $DENY; do [ "$d" = "$1" ] && return 0; done; return 1; }
+need_id() { [[ "$ID" =~ ^[0-9]{3}$ ]] || { echo "DENIED: bad id"; exit 3; }; }
+case "$ACT" in
+  list) echo "node $NODE protected (no update/cleanup): ${DENY:-none}"; pct list ;;
+  status) need_id; pct status "$ID" ;;
+  hostdisk) df -h -x tmpfs -x devtmpfs | head -8; lvs --noheadings -o lv_name,data_percent,metadata_percent 2>/dev/null; pvesm status 2>/dev/null ;;
+  disk|health)   # read-only: allowed on EVERY container, including protected ones
+    need_id; pct status "$ID" | grep -q running || { echo "SKIP: CT$ID not running"; exit 4; }
+    pct exec "$ID" -- bash -s -- "$ACT" < /usr/local/sbin/gate-core ;;
+  cleanup|trash|purge)
+    need_id; protected "$ID" && { echo "DENIED: CT$ID is protected on $NODE (Terry only)"; exit 3; }
+    pct status "$ID" | grep -q running || { echo "SKIP: CT$ID not running"; exit 4; }
+    pct exec "$ID" -- bash -s -- "$ACT" "$ARG" < /usr/local/sbin/gate-core ;;
+  update)
+    need_id; protected "$ID" && { echo "DENIED: CT$ID is protected on $NODE (Terry only)"; exit 3; }
+    pct status "$ID" | grep -q running || { echo "SKIP: CT$ID not running"; exit 4; }
+    SNAP=pre-gate-$(date +%m%d)
+    pct snapshot "$ID" "$SNAP" --description "before apt upgrade by the worker agent" >/dev/null 2>&1
+    pct listsnapshot "$ID" | grep -q "$SNAP" || { echo "ABORT: no snapshot, not upgrading"; exit 5; }
+    echo "snapshot $SNAP ok"; echo "--- before"; pct exec "$ID" -- sh -c 'apt-get update -qq 2>&1 | tail -1; apt list --upgradable 2>/dev/null | grep -vc Listing'
+    pct exec "$ID" -- bash -s -- upgrade < /usr/local/sbin/gate-core
+    echo "--- after"; pct exec "$ID" -- sh -c 'apt list --upgradable 2>/dev/null | grep -vc Listing; systemctl --failed --no-legend | head -3'; pct status "$ID" ;;
+  vmsnap)
+    case "$NODE:$ID" in node-a:100|node-c:102) ;; *) echo "DENIED: VM $ID on $NODE not allowed (firewall, home automation, storage VMs are human/CEO-agent only)"; exit 3 ;; esac
+    SNAP=pre-gate-$(date +%m%d)
+    qm snapshot "$ID" "$SNAP" --description "before apt upgrade by the worker agent" >/dev/null 2>&1
+    qm listsnapshot "$ID" | grep -q "$SNAP" && echo "snapshot $SNAP ok" || { echo "ABORT: no snapshot"; exit 5; } ;;
+  *) echo "DENIED: allowed = list | status <id> | hostdisk | disk <id> | health <id> | update <id> | cleanup <id> | trash <id> <file> | purge <id> | vmsnap <vmid>"; exit 2 ;;
+esac

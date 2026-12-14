@@ -1,0 +1,6 @@
+#!/bin/bash
+# Forced-command gate for the worker agent on Docker VMs / Homepage. Everything runs through gate-core (Terry-owned).
+CMD=${SSH_ORIGINAL_COMMAND:-}
+[[ "$CMD" =~ ^[A-Za-z0-9_./\ -]+$ ]] || { echo "DENIED: bad characters"; exit 2; }
+set -f
+exec /usr/local/sbin/gate-core $CMD

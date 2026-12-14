@@ -1,0 +1,56 @@
+#!/bin/bash
+# gate-core <cmd> [arg]  - runs ON the machine (a VM, or inside an LXC via `pct exec`). Installed by Terry; the worker agent cannot edit it.
+# Deletion is never direct: old backup-type files are MOVED to /var/agent-trash/<date>/ and purged after 14 days.
+set -u
+CMD=${1:-}; ARG=${2:-}
+TRASH=/var/agent-trash; LOG=/var/log/gate-gate.log
+log() { echo "$(date -Is) $*" >> "$LOG" 2>/dev/null; }
+deny() { echo "DENIED: $*"; exit 3; }
+case "$CMD" in
+  health)
+    command -v docker >/dev/null && docker ps -a --format '{{.Names}} | {{.Image}} | {{.Status}}' | sort
+    df -h / | tail -1; uptime -p; ls /var/run/reboot-required 2>&1 | head -1
+    systemctl --failed --no-legend 2>/dev/null | head -5 ;;
+  pending)
+    apt-get update -qq 2>&1 | tail -1; apt list --upgradable 2>/dev/null | grep -v Listing ;;
+  upgrade)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq 2>&1 | tail -1
+    apt-get -y -q -o Dpkg::Options::=--force-confold upgrade >/tmp/gate-upgrade.log 2>&1; echo "EXIT=$?"; tail -3 /tmp/gate-upgrade.log
+    ls /var/run/reboot-required 2>&1 | head -1; log "upgrade" ;;
+  disk)
+    echo "## filesystems"; df -h -x tmpfs -x devtmpfs 2>/dev/null | head -6
+    echo "## biggest dirs (2 levels)"; du -xh --max-depth=2 / 2>/dev/null | sort -rh | head -12
+    echo "## files over 200M"; find / -xdev -type f -size +200M -printf '%s %p\n' 2>/dev/null | sort -rn | head -8 | awk '{printf "%.0fM %s\n",$1/1048576,$2}'
+    echo "## old backup-type files (>30 days): size date path"
+    find /root /tmp /var/tmp /opt /srv/apps /home -xdev -type f \( -name '*.bak*' -o -name '*.old' -o -name '*.orig' \) -mtime +30 -printf '%s %TY-%Tm-%Td %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fM %s %s\n",$1/1048576,$2,$3}'
+    command -v docker >/dev/null && { echo "## docker"; docker system df; }
+    echo "## journal"; journalctl --disk-usage 2>/dev/null
+    echo "## apt cache + trash"; du -sh /var/cache/apt /var/agent-trash 2>/dev/null ;;
+  cleanup)
+    echo "before: $(df -h / | tail -1)"
+    apt-get clean 2>&1 | tail -1
+    journalctl --vacuum-time=14d 2>&1 | tail -1
+    if command -v docker >/dev/null; then docker image prune -f 2>&1 | tail -1; docker builder prune -f 2>&1 | tail -1; fi
+    find /tmp /var/tmp -xdev -type f -atime +7 -mtime +7 -delete 2>/dev/null
+    echo "after:  $(df -h / | tail -1)"; log "cleanup" ;;
+  trash)
+    [ -n "$ARG" ] || deny "need a path"
+    P=$(realpath -e -- "$ARG" 2>/dev/null) || deny "no such file"
+    [ -f "$P" ] && [ ! -L "$P" ] || deny "not a regular file"
+    ok=0
+    for pre in /root/ /tmp/ /var/tmp/ /var/log/ /var/cache/ /opt/ /home/ /srv/apps/; do case "$P" in "$pre"*) ok=1;; esac; done
+    [ $ok = 1 ] || deny "folder not allowed: $P"
+    case "$P" in */.ssh/*|*/.docker/*|*kuma.db*|*pgdata*|*/postgres*|*/redis/*|*.env) deny "protected file: $P";; esac
+    case "$(basename "$P")" in
+      *.bak|*.bak-*|*.bak.*|*.old|*.orig|*.log.[0-9]*|*.log.*.gz|*.tmp|*.swp) ;;
+      *) deny "only backup/old/rotated-log/tmp files (*.bak* *.old *.orig *.log.N *.tmp)";;
+    esac
+    [ -n "$(find "$P" -mtime +7 -print 2>/dev/null)" ] || deny "changed within the last 7 days"
+    D="$TRASH/$(date +%F)"; mkdir -p "$D"; DEST="$D/$(echo "$P" | tr '/' '_')"
+    SZ=$(du -h "$P" | cut -f1)
+    mv -- "$P" "$DEST" && echo "MOVED $P ($SZ) -> $DEST (kept 14 days; restore: mv back)" && log "trash $P" ;;
+  purge)
+    find "$TRASH" -mindepth 1 -maxdepth 1 -type d -mtime +14 -print -exec rm -rf {} + 2>/dev/null; echo "purged trash older than 14 days"; du -sh "$TRASH" 2>/dev/null; log "purge" ;;
+  *) deny "allowed = health | pending | upgrade | disk | cleanup | trash <file> | purge" ;;
+esac
