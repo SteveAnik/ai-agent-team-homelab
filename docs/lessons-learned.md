@@ -92,6 +92,27 @@ lessons note.
 - Keep scripts in a permanent directory, never `/tmp`.
 - Replies to the owner must be **short**; detail belongs in the wiki and Git. (He asked for this twice.)
 
+## Later lessons (iteration 2)
+
+- **The CEO kept doing the work itself, three times, after being told not to.** Writing the rule down was not
+  enough; the fix was a short **delegation gate** at the top of the always-loaded router: "decide who owns the
+  task before doing anything; the CEO does only root-only work and review; file the ticket first". It also
+  says never to open a reply with an apology for repeating the mistake.
+- **A ticket that is too big times out silently.** Keep every worker ticket to one task under ten minutes.
+- **A list call can silently truncate** (see [oversight-and-sweeps](oversight-and-sweeps.md)).
+- **A gate that does not print something makes the agent blind to it.** Two agents "completed" a ticket
+  without ever seeing the data. Extend the fixed report instead of widening access.
+- **Do not test a switch on the only live path.** A test of whether a fixed debug port survives
+  the wireless-debug toggle closed the only remote connection to a wall device and needed the owner's hands
+  to recover. Redundancy (two independent control paths for the same device) is what saved the feature.
+- **Per-user UI limits are not security.** A home-automation server has no per-user entity
+  permissions. Hiding every page except one for a given user is a UI convenience, and the docs say so.
+  Also: the per-user "default dashboard" setting only worked once the correct key name was found by reading
+  the frontend bundle, because the documentation and the first guess were wrong.
+- **Renaming agents is a multi-system change.** A rename touched the org chart, the runtime profile, the
+  gateway service, a port forwarder, a stored secret, helper scripts, three knowledge stores and the router.
+  Do it as a checklist, and keep a "names changed" note so old text is not misread.
+
 ## What the pattern shows
 
 Almost every failure was an agent acting on an **assumption** (which VM, what "sure" meant, whether the

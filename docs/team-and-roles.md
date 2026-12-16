@@ -6,10 +6,13 @@
 flowchart TB
     O([Owner]) --> T
     T[Terry<br/>CEO and infrastructure owner]
-    T --> H[Hermione<br/>Research and knowledge]
-    T --> R[Ron<br/>Monitoring and verification<br/>read-only]
-    T --> HA[Harry<br/>Fleet updates and maintenance]
-    T --> L[Local AI<br/>Coding agent, local GPU]
+    T --> HG[Hagrid<br/>Helper and team health]
+    T --> HE[Hermione<br/>Research and knowledge]
+    T --> L[Dobby<br/>Coding agent, local GPU]
+    HG --> R[Ron<br/>Monitoring and verification<br/>read-only]
+    HG --> HA[Harry<br/>Fleet updates and maintenance]
+    R --> W[7 Watch agents<br/>one per machine, read-only]
+    HA --> K[2 Keepers<br/>library audits, read-only]
 ```
 
 In Paperclip each agent has a **role** (ceo, researcher, devops, engineer...), a **title**, a **capabilities**
@@ -49,18 +52,37 @@ whose tickets.
   [safety](safety-and-guardrails.md#gated-ssh)). He holds no root credentials.
 - Staged trust: report-only first, real deletions enabled only after the owner saw the report.
 
-### Local AI: coder
+### Dobby (local AI): coder
+- Renamed from "Local AI" in the latest iteration; older documents in this repo still say "Local AI" for the same agent.
 - OpenCode + llama.cpp on a separate GPU machine. Writes code in a sandbox directory, runs and tests it,
   returns a summary.
 - Delivers via branch + merge request; Terry reviews and merges. See
   [local-coding-agent](local-coding-agent.md).
+
+### Hagrid: personal helper and team health
+- A small paid model (Haiku class) running as its own Hermes profile with a tiny toolset (terminal, files,
+  skills, notes) and no browser, web, code execution or scheduled-job tools. Its instructions forbid ssh,
+  secrets and configuration changes. These are soft limits, and the CEO spot-checks its writes.
+- Does the repeat jobs the CEO should not spend tokens on: logging each change to the fact database and the
+  wiki, creating exact tickets, formatting short reports.
+- Owns **team health** for Ron, Harry and the nine sub-agents under them: a scheduled routine runs a
+  deterministic sweep (see [oversight-and-sweeps](oversight-and-sweeps.md)) and the helper alerts the owner
+  only when something is stuck. It reports; it never restarts or fixes.
+- Its first test was a one-line ticket (write one incident row), then verified by the CEO reading the
+  database. It knows the owner and the homelab from two short memory files and looks details up on demand.
+
+### Sub-agents under Ron and Harry
+- **Watch agents** (one per machine: three hypervisor nodes, backup, NAS, network, AI box) and **Keepers**
+  (one each for the movie and TV libraries). Each is a real Paperclip agent with its own Hermes profile
+  and a different free model. They read a fixed report from a forced-command gate and interpret it. They
+  hold no keys and no shell. Anything they cannot see through the gate they must report as "cannot access".
 
 ## Why this split
 
 - **Capability matching.** Research needs web access and breadth; maintenance needs narrow powers and
   discipline; coding needs a GPU; a CEO needs judgment. One agent with everything would be both
   expensive and dangerous.
-- **Cost.** Only the CEO runs on a paid model; the workers do bounded, checkable tasks that free models
+- **Cost.** Only the CEO and the small helper run on paid models; the workers do bounded, checkable tasks that free models
   handle when the ticket is well written.
 - **Blast radius.** A mistake by a free-model worker is bounded by its credential, and the CEO's
   review catches it before it matters.

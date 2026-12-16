@@ -1,6 +1,7 @@
 # AI Agent Team: a multi-agent "company" that runs a real homelab
 
-> Five AI agents with defined roles, a shared memory, ticket-based delegation, hard safety gates and
+> A team of AI agents (a CEO, a helper that watches the team, three specialists, a local coder and nine
+> narrow sub-agents) with defined roles, a shared memory, ticket-based delegation, hard safety gates and
 > measured evaluations. They run a production home network that a household depends on.
 
 This repo documents **how the team works**, not the homelab's configuration. It is the architecture,
@@ -20,10 +21,13 @@ flowchart TB
     H([Human owner<br/>sets direction, approves, does hardware])
     subgraph PC[Paperclip: the org chart + ticket system]
       CEO[Terry<br/>CEO agent: plans, reviews,<br/>root-only work, final merge]
-      R[Hermione<br/>research]
-      M[Ron<br/>monitoring, read-only]
+      HG[Hagrid<br/>helper: logging, ticket sweeps,<br/>owns team health]
+      R[Ron<br/>monitoring, read-only]
       MT[Harry<br/>patching and cleanup<br/>behind gates]
-      C[Local AI<br/>coding agent on a<br/>local GPU box]
+      HE[Hermione<br/>research]
+      C[Dobby<br/>coding agent on a<br/>local GPU box]
+      W[7 Watch agents<br/>one per machine, read-only]
+      K[2 Keepers<br/>arr library audit, read-only]
     end
     subgraph KB[Shared brain]
       T[(Teable<br/>facts + incident log)]
@@ -33,12 +37,16 @@ flowchart TB
     INF[Homelab: Proxmox, VMs, LXCs,<br/>NAS, Home Assistant, dashboards]
 
     H <--> CEO
-    CEO -- tickets --> R & M & MT & C
-    R & M & MT & C -- results + LESSON line --> CEO
+    CEO -- tickets --> HG & HE & C
+    HG --- R & MT
+    R --- W
+    MT --- K
+    R & MT & W & K & HE & C -- results + LESSON line --> CEO
+    HG -- sweeps tickets, runs, downloads --> PC
+    HG -- alerts only on real problems --> H
     CEO -- writes --> T & TR & G
-    R & M & MT -. read-only .-> TR
     MT -- forced-command ssh gates --> INF
-    M -- read-only APIs --> INF
+    R -- read-only APIs --> INF
     CEO -- root-only work --> INF
     C -- builds code, merge request --> G
 ```
@@ -62,13 +70,18 @@ flowchart TB
 | Agent | Role | Runs on | May touch |
 |---|---|---|---|
 | **Terry** | CEO: plans, writes tickets, reviews, root-only work, merges | Frontier model | Everything, but delegates by rule |
+| **Hagrid** | Personal helper: change logging, ticket and agent-health sweeps, alerts | Small paid model (Haiku class) | Teable/Trilium logging scripts and read-only Paperclip. No SSH, no infrastructure |
 | **Hermione** | Research and design briefs | Free OpenRouter model | Web + wiki (read-only). No systems |
-| **Ron** | Monitoring and verification | Free OpenRouter model | Read-only monitoring APIs |
-| **Harry** | OS patching, disk hygiene | Free OpenRouter model | ONLY what his forced-command gate allows |
-| **Local AI** | Writes code (OpenCode + llama.cpp) | Local GPU, quantised open model | A sandbox directory, nothing else |
+| **Ron** | Monitoring and verification (leads 7 per-machine Watch agents) | Free OpenRouter model | Read-only monitoring APIs |
+| **Harry** | OS patching, disk hygiene (leads 2 library Keepers) | Free OpenRouter model | ONLY what his forced-command gate allows |
+| **Dobby** | Writes code (OpenCode + llama.cpp) | Local GPU, quantised open model | A sandbox directory, nothing else |
 
-Standing rule: **all worker agents use free models only**, and the CEO is the only paid component. Cost
-is a design constraint.
+Standing rule: **every worker agent uses a free or local model**. The only paid components are the CEO
+and the small helper, whose jobs are judgment and glue. Cost is a design constraint.
+
+New in the latest iteration: a **team-health layer**. A helper agent runs a deterministic sweep twice a
+day over the ticket system, the agents' run history and the download queue, and messages the owner only
+when something is genuinely stuck. See [oversight-and-sweeps](docs/oversight-and-sweeps.md).
 
 ## Case studies (things the team actually built)
 
@@ -92,6 +105,7 @@ docs/
   architecture.md          how the pieces connect
   shared-brain.md          Teable + Trilium + Git + skills + memory, and the lessons loop
   team-and-roles.md        agents, boundaries, Paperclip mechanics
+  oversight-and-sweeps.md  how the team is watched: stuck-ticket sweep, false "done" detection
   workflow.md              ticket lifecycle, review loop, coding protocol
   safety-and-guardrails.md least privilege, gates, dry runs, rules born from incidents
   evaluations.md           how models were chosen, with numbers
@@ -104,6 +118,7 @@ src/
   paperclip/               ticket wrapper for the local coder + `paperclip-task` report tool
   knowledge-base/          Teable + Trilium helpers (read-only variant for workers)
   templates/               ticket, lessons note, router skill, worker SOUL.md
+  helper/                  the team-health sweep script (sanitized, working)
 ```
 
 ## Built with
